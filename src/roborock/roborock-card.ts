@@ -231,6 +231,8 @@ export class RoborockCard extends LitElement {
   private t(key: Key, vars?: Record<string, string | number>) { return translate(language(this.hass), key, vars); }
   private ent(role: string): HassEntity | undefined { return this.hass?.states[this.found.roles[role]]; }
   private on(role: string) { return this.ent(role)?.state === "on"; }
+  // HA 2027.3 removes the mop drying binary sensor; the switch reports the same state.
+  private get drying() { return this.on("do_dry") || this.on("drying"); }
   private get vacuum() { return this.hass?.states[this.config!.entity]; }
   private get running() { return ["cleaning", "returning"].includes(this.vacuum?.state ?? "") || this.on("cleaning"); }
   private get paused() { return PAUSED.has(this.vacuum?.state ?? ""); }
@@ -682,7 +684,7 @@ export class RoborockCard extends LitElement {
   private headline() {
     const s = this.ent("status"), v = this.vacuum!;
     const room = this.ent("room");
-    if (this.on("drying")) {
+    if (this.drying) {
       const h = num(this.ent("drying_left"));
       return h ? this.t("drying_left", { time: hours(h) }) : this.t("drying");
     }
@@ -694,7 +696,7 @@ export class RoborockCard extends LitElement {
     const bat = num(this.ent("battery")), prog = num(this.ent("progress")), time = num(this.ent("time")), area = num(this.ent("area"));
     const end = this.ent("last_end"), running = this.running;
     const status = this.ent("status")?.state ?? "";
-    const glow = WASHING.test(status) ? "wash" : this.on("drying") ? "dry" : status.startsWith("charging") ? "charge" : "";
+    const glow = WASHING.test(status) ? "wash" : this.drying ? "dry" : status.startsWith("charging") ? "charge" : "";
     const facts = [area !== undefined && `${Math.round(area)} m²`, time !== undefined && `${Math.round(time)} min`].filter(Boolean).join(", ");
     const when = known(end) ? new Date(end.state).toLocaleDateString(language(this.hass), { weekday: "long", day: "numeric", month: "long" }) : "";
     return html`<header>
@@ -933,7 +935,7 @@ export class RoborockCard extends LitElement {
     const job = (role: string, title: string, icon: string) => {
       const e = this.ent(role);
       if (!known(e)) return nothing;
-      const on = e.state === "on" || (role === "do_dry" && this.on("drying"));
+      const on = e.state === "on" || (role === "do_dry" && this.drying);
       return html`<button class="btn ${on ? "on" : ""}" aria-pressed=${on} ?disabled=${this.busy || this.running}
         @click=${() => this.run("", () => this.call("switch", on ? "turn_off" : "turn_on", {}, e.entity_id))}><ha-icon icon=${icon}></ha-icon>${title}</button>`;
     };
