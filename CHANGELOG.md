@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.2.0](https://github.com/Aarklendoia/ha-roborock-card/compare/v2.1.0...v2.2.0) (2026-12-24)
+
+
+### Features
+
+* show the dock's power and energy from a smart plug ([#85](https://github.com/Aarklendoia/ha-roborock-card/issues/85)) ([7e9a0ef](https://github.com/Aarklendoia/ha-roborock-card/commit/7e9a0ef7fc947a94e2c044577412de4e443ce679))
+
+
+### Bug Fixes
+
+* read mop drying from the switch, the binary sensor goes away in HA 2027.3 ([#83](https://github.com/Aarklendoia/ha-roborock-card/issues/83)) ([51754de](https://github.com/Aarklendoia/ha-roborock-card/commit/51754de1070c2eaa867a54d572cfc77446dae24e))
+
 ## [2.1.0](https://github.com/Aarklendoia/ha-roborock-card/compare/v2.0.0...v2.1.0) (2026-12-17)
 
 
