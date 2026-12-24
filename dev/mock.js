@@ -1,4 +1,4 @@
-// Test bench outside Home Assistant. URL options: dark, view=3d, state=cleaning, alert, lang=fr, demo, user (not an admin).
+// Test bench outside Home Assistant. URL options: dark, view=3d, state=cleaning, alert, plug, lang=fr, demo, user (not an admin).
 // Maps are read from dev/local/ (ignored by git: a home's floor plan has no place in a public repository), or else
 // from the made-up home of dev/demo/ (always with `demo`).
 import * as mdi from "../node_modules/@mdi/js/mdi.js";
@@ -47,6 +47,7 @@ add("time.dnd_start", "22:00:00", {}, "dnd_start_time"); add("time.dnd_end", "08
 for (const n of local ? ["Nettoyage complet", "Après les repas"] : ["Full clean", "After meals"]) add(`button.${n.length}`, "unknown", { friendly_name: `Qrevo Curv 2 Flow ${n}` });
 add("sensor.de", "ok", {}, "dock_error", "d2"); add("sensor.st", 30, {}, "strainer_time_left", "d2"); add("sensor.dl", 0, {}, "mop_drying_remaining_time", "d2");
 add("binary_sensor.cb", bad ? "on" : "off", {}, "clean_box_empty", "d2"); add("binary_sensor.db", "off", {}, "dirty_box_full", "d2"); add("binary_sensor.dr", "off", {}, "mop_drying_status", "d2");
+if (q.has("plug")) { add("sensor.plug_power", 3, { device_class: "power", unit_of_measurement: "W" }, undefined, "d4", "shelly"); add("sensor.plug_energy", 0.01, { device_class: "energy", unit_of_measurement: "kWh" }, undefined, "d4", "shelly"); }
 for (const k of ["dust_emptying", "mop_washing", "mop_drying"]) add(`switch.${k}`, "off", {}, k, "d2");
 floors.forEach((f, i) => add(`image.f${i}`, "2026-12-15T14:51:22", { friendly_name: `Qrevo Curv 2 Flow ${f.floor}_custom`, entity_picture: `${dir}/${f.png}?t=1`, calibration_points: f.calibration_points, rooms: f.rooms }, undefined, "d3", "roborock_custom_map"));
 const FR = { charging: "En charge", segment_cleaning: "Nettoyage des pièces", docked: "À la base", quiet: "Silencieux", balanced: "Équilibré", turbo: "Turbo", max: "Max", max_plus: "Max+", off: "Désactivé", smart_mode: "Mode intelligent", custom: "Personnalisé", standard: "Standard", deep_plus: "Profond+", fast: "Rapide", slight: "Très léger", low: "Faible", gentle: "Doux", medium: "Moyen", moderate: "Modéré", high: "Élevé", extreme: "Extrême" };
@@ -56,7 +57,7 @@ let k = 0;
 const hass = {
   states, entities, themes: { darkMode: q.has("dark") }, locale: { language: q.get("lang") ?? "en" },
   devices: { d1: { id: "d1", name: "Qrevo Curv 2 Flow" }, d2: { id: "d2", name: "Qrevo Curv 2 Flow Dock" }, d3: { id: "d3", name: "Qrevo Curv 2 Flow" } },
-  formatEntityState: (e, s) => text(s), formatEntityAttributeValue: (e, a, v) => text(v),
+  formatEntityState: (e, s) => text(s) + (e.attributes.unit_of_measurement ? ` ${e.attributes.unit_of_measurement}` : ""), formatEntityAttributeValue: (e, a, v) => text(v),
   async callService(domain, service, data, target) {
     if (service === "get_maps") return { response: { [V]: { maps: maps.map((m) => ({ flag: m.flag, name: m.name, rooms: m.floor.names })) } } };
     if (service === "get_vacuum_current_position") { k++; const s = floors[0].start ?? { x: 27200, y: 24600 }; return { response: { [V]: { x: s.x + 250 * k, y: s.y } } }; }
@@ -95,6 +96,6 @@ hass.callApi = async (method, path, data) => {
   return { result: "ok" };
 };
 const card = (window.card = document.createElement("roborock-card"));
-card.setConfig({ type: "custom:roborock-card", entity: V, ...(local && { image: "local/qrevo-curv-2-flow.webp" }), default_view: q.get("view") ?? "2d" });
+card.setConfig({ type: "custom:roborock-card", entity: V, ...(local && { image: "local/qrevo-curv-2-flow.webp" }), default_view: q.get("view") ?? "2d", ...(q.has("plug") && { power_entity: "sensor.plug_power", energy_entity: "sensor.plug_energy" }) });
 card.hass = hass;
 document.body.append(card);

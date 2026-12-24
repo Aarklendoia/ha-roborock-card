@@ -49,6 +49,8 @@ grid_options:
 | `default_view` | `2d` | `2d` or `3d`, until the view is switched on the card: the last choice is then kept on each device, for every floor |
 | `map_height` | fits the screen | Map height, in pixels |
 | `position_interval` | `5` | Seconds between two position requests while cleaning; `0` to never ask |
+| `power_entity` | none | Power sensor of a smart plug feeding the dock, shown in the dock section |
+| `energy_entity` | none | Energy sensor of that plug, or a daily or monthly utility meter built on it |
 | `clean_script` | none | Script called to clean another floor. Unlike the card, it carries on once the page is closed |
 | `clean_script_variables` | `floor`, `rooms` | Names of the script variables that receive the floor name and the list of room numbers |
 | `programs` | all | App routine buttons to show, in this order (the card's own programs are always shown) |
