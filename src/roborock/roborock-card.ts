@@ -24,6 +24,9 @@ export interface RoborockCardConfig {
   clean_script_variables?: { floor?: string; rooms?: string };
   /** Seconds between two position requests while cleaning. 0: never. */
   position_interval?: number;
+  /** Sensors of a smart plug feeding the dock: power drawn, energy used. */
+  power_entity?: string;
+  energy_entity?: string;
   entities?: Record<string, string>;
   programs?: string[];
   room_icons?: Record<string, string>;
@@ -106,6 +109,8 @@ export class RoborockCard extends LitElement {
         { name: "default_view", selector: { select: { mode: "dropdown", options: [{ value: "2d", label: "2D" }, { value: "3d", label: "3D" }] } } },
         { name: "map_height", selector: { number: { min: 260, max: 1000, step: 20, unit_of_measurement: "px" } } },
         { name: "position_interval", selector: { number: { min: 0, max: 60, unit_of_measurement: "s" } } },
+        { name: "power_entity", selector: { entity: { domain: "sensor", device_class: "power" } } },
+        { name: "energy_entity", selector: { entity: { domain: "sensor", device_class: "energy" } } },
         { name: "clean_script", selector: { entity: { domain: "script" } } },
         {
           name: "clean_script_variables", type: "expandable", title: t("clean_script_variables"), schema: [
@@ -179,6 +184,8 @@ export class RoborockCard extends LitElement {
     const old = changed.get("hass") as HomeAssistant | undefined;
     if (!this.watched.length || (old && old.entities !== hass.entities)) {
       this.found = findEntities(hass, config.entity, config.entities);
+      if (config.power_entity) this.found.roles.power = config.power_entity;
+      if (config.energy_entity) this.found.roles.energy = config.energy_entity;
       if (config.programs) this.found.programs = config.programs;
       this.watched = [config.entity, ...Object.values(this.found.roles), ...this.found.maps, ...this.found.programs, ...this.found.scripts];
     }
@@ -946,10 +953,18 @@ export class RoborockCard extends LitElement {
       return html`<button class="tank ${ko ? "ko" : ""}" @click=${() => moreInfo(this, e.entity_id)}>
         <ha-icon icon=${icon}></ha-icon><span>${title}</span><b>${ko ? bad : this.t("ok")}</b></button>`;
     };
-    if (!["clean_empty", "dirty_full", "do_wash", "do_dry", "do_empty"].some((r) => known(this.ent(r)))) return nothing;
+    // Read only: switching the plug off from here would cut charging, washing and drying.
+    const meter = (role: string, title: string, icon: string) => {
+      const e = this.ent(role);
+      if (!known(e)) return nothing;
+      return html`<button class="tank meter" @click=${() => moreInfo(this, e.entity_id)}>
+        <ha-icon icon=${icon}></ha-icon><span>${title}</span><b>${label(this.hass!, e)}</b></button>`;
+    };
+    if (!["clean_empty", "dirty_full", "do_wash", "do_dry", "do_empty", "power", "energy"].some((r) => known(this.ent(r)))) return nothing;
     return html`<section>
       <h3>${this.t("station")}</h3>
-      <div class="tanks">${tank("clean_empty", this.t("tank_clean"), this.t("to_fill"), "mdi:water")}${tank("dirty_full", this.t("tank_dirty"), this.t("to_empty"), "mdi:water-opacity")}</div>
+      <div class="tanks">${tank("clean_empty", this.t("tank_clean"), this.t("to_fill"), "mdi:water")}${tank("dirty_full", this.t("tank_dirty"), this.t("to_empty"), "mdi:water-opacity")}
+        ${meter("power", this.t("power"), "mdi:flash")}${meter("energy", this.t("energy"), "mdi:lightning-bolt-circle")}</div>
       <div class="jobs">${job("do_wash", this.t("do_wash"), "mdi:washing-machine")}${job("do_dry", this.t("do_dry"), "mdi:hair-dryer")}${job("do_empty", this.t("do_empty"), "mdi:delete-empty")}</div>
     </section>`;
   }
@@ -1085,6 +1100,7 @@ export class RoborockCard extends LitElement {
     .tank ha-icon { grid-row: span 2; color: var(--mc-ok); }
     .tank.ko { background: color-mix(in srgb, var(--mc-warn) 20%, transparent); }
     .tank.ko ha-icon { color: var(--mc-warn); }
+    .tank.meter ha-icon { color: var(--mc-accent); }
     .tank span { font-size: 14px; }
     .jobs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
     .jobs .btn { padding: 0 6px; --mdc-icon-size: 20px; }
